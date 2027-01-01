@@ -1,0 +1,3 @@
+Fonts: Rakkas, Aref Ruqaa and IBM Plex Sans Arabic, SIL Open Font License 1.1.
+QR code drawing: qrcode-generator by Kazuhiko Arase, MIT License.
+Voices: computer-generated with Supertonic 3 by Supertone Inc. (code MIT, model OpenRAIL-M).
