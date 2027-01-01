@@ -88,18 +88,19 @@ const evidence = k => { const e = all()[k]; if (!e) { const n = k === 'a4' ? 3 :
     return `<div class="desk">${back}<div class="bag shut"><div class="strip">دليل مختوم</div><div class="label"><h2>هذا الدليل مختوم</h2><p>يُفتح مع الظرف ${NAMES[n]}. أدخلوا رمز الظرف في صفحة الملفّ، ثمّ امسحوا هذا الرمز من جديد.</p><a class="go" href="${href('')}${PRE ? '' : '#lock'}">أدخلوا الرمز</a></div></div></div>` }
   return `<div class="desk">${back}<div class="bag"><div class="strip">دليل، لا يُفتح دون إذن</div><div class="label"><h2>${esc(e.title)}</h2><dl><dt>الرقم</dt><dd>${ltr(e.id)}</dd><dt>الوصف</dt><dd>${esc(e.sub)}</dd><dt>الظرف</dt><dd>${e.env}</dd><dt>التاريخ</dt><dd>${ltr(e.when)}</dd><dt>الساعة</dt><dd>${ltr(e.hour)}</dd></dl></div>
   ${tape}<div class="play"><button id="play" aria-label="تشغيل" disabled><svg viewBox="0 0 30 30"><path id="ic" d="M8 4l18 11L8 26z"/></svg></button><div class="wave" id="wave" role="slider" tabindex="0" aria-label="موضع التسجيل" aria-valuemin="0" aria-valuemax="${Math.round(e.dur)}" aria-valuenow="0">${e.peaks.map(p => `<i style="height:${p}%"></i>`).join('')}</div></div>
-  <p class="time"><bdi dir="ltr" id="tm">0:00 / ${clock(e.dur)}</bdi><button id="re">أعيدوا 10 ثوان</button></p><audio id="au" preload="metadata" playsinline></audio><p class="say" id="aerr" role="status"></p></div>
-  <p class="twice">استمعوا مرّتين: مرّة للكلام، ومرّة لما وراءه.</p>
+  <p class="time"><bdi dir="ltr" id="tm">0:00 / ${clock(e.dur)}</bdi><button id="re">أعيدوا 10 ثوان</button></p><button id="vox" class="vox" role="switch" aria-checked="false"><i></i><span>الصوت<small>صوت بالحاسوب يقرأ الكلام</small></span></button><audio id="au" preload="metadata" playsinline></audio><audio id="aq" preload="metadata" playsinline></audio><p class="say" id="aerr" role="status"></p></div>
+  <p class="twice" id="twice"></p>
   <section class="sheet typed" aria-labelledby="th"><h2 id="th">محضر التفريغ</h2><div id="type" aria-hidden="true"></div><div class="sr" id="full">${e.lines.map(([w, t]) => `<p>${w ? esc(w) + ': ' : ''}${esc(t)}</p>`).join('')}</div><button class="go" id="allt">أظهروا النصّ كاملا</button></section>
   ${e.cams.length ? `<h2 class="h">كاميرات المراقبة</h2>${e.cams.map(c => `<figure><button class="cam" data-src="${c.src}" aria-label="تكبير الصورة"><img data-src="${c.src}" alt="${esc(c.cap)}" width="1280" height="720"></button><figcaption dir="ltr">${esc(c.cap)}</figcaption></figure>`).join('')}<p class="twice">المسوا الصورة لتكبيرها، ثمّ قرّبوا بإصبعين.</p>` : ''}
   <div class="sheet note"><h2>ماذا لاحظتم؟</h2><textarea id="notes" aria-label="ملاحظات الفريق">${esc(load().notes?.[k] || '')}</textarea></div>
   <details class="script"><summary>لا نستطيع سماع الخلفية</summary><div class="lines"><p>${esc(e.bg)}</p></div></details></div><dialog id="big"><button id="shut">أغلقوا الصورة</button><div><img alt=""></div></dialog>${foot()}` };
 const urls = {}; const media = async (n, type, lvl) => { if (urls[n]) return urls[n]; if (lvl === 1) return urls[n] = PRE ? URL.createObjectURL(new Blob([un64(PRE[n])], { type })) : ROOT + (type[0] === 'a' ? 'audio/' + n + '.mp3' : 'assets/img/' + n + '.webp');
   const s = load(); return urls[n] = URL.createObjectURL(new Blob([await open(n, lvl === 3 ? s.k3 : s.k2)], { type })) };
-const bindEvidence = async k => { const e = all()[k]; if (!e) return; const lvl = L1.exhibits[k] ? 1 : box[2].exhibits[k] ? 2 : 3, au = $('#au'), b = $('#play'), bars = $$('#wave i'), w = $('#wave');
+const bindEvidence = async k => { const e = all()[k]; if (!e) return; const lvl = L1.exhibits[k] ? 1 : box[2].exhibits[k] ? 2 : 3, A = [$('#aq'), $('#au')], b = $('#play'), bars = $$('#wave i'), w = $('#wave');
   /* the transcript types itself in time with the voice; what was typed once stays */
   const pad = $('#type'), still = matchMedia('(prefers-reduced-motion:reduce)').matches, rows = e.lines.map(([w, t], i) => { const p = document.createElement('p'); p.className = w ? '' : 'dim'; p.hidden = true; p.innerHTML = (w && e.lines[i - 1]?.[0] !== w ? `<b>${esc(w)}</b>` : '') + '<span></span>'; pad.append(p); return { p, o: p.lastElementChild, t: [...t], n: -1 } });
-  let far = load().typed?.[k] || 0;
+  /* two full recordings of the same scene: sounds only, and sounds with the voices. Only one plays; switching carries the moment over, so they cannot drift */
+  let v = load().voice ? 1 : 0, au = A[v]; let far = load().typed?.[k] || 0;
   const typeTo = t => { far = Math.max(far, t); let last; rows.forEach((w, i) => { const [a, b] = e.at[i], n = Math.round(w.t.length * Math.max(0, Math.min(1, (far - a) / Math.max(.2, b - a)))), on = far > a; if (on) last = w; w.p.classList.toggle('now', !au.paused && t >= a && t < b + .2);
       if (n !== w.n || w.p.hidden === on) { w.n = n; w.p.hidden = !on; if (n >= w.t.length) w.o.innerHTML = refs(w.t.join('')); else w.o.textContent = w.t.slice(0, n).join('') } });
     rows.forEach(w => w.p.classList.toggle('pen', w === last && w.n < w.t.length)); if (rows.at(-1).n >= rows.at(-1).t.length) $('#allt').hidden = true };
@@ -107,18 +108,21 @@ const bindEvidence = async k => { const e = all()[k]; if (!e) return; const lvl 
   if (still) typeTo(1e6); else typeTo(far); let raf; const roll = () => { cancelAnimationFrame(raf); if (!au.isConnected) { au.pause(); return } show(); if (!still) typeTo(au.currentTime); if (!au.paused && !au.ended) raf = requestAnimationFrame(roll) };
   const camLvl = n => n === 'cam_marina' ? 1 : n === 'cam04_zoom' ? 3 : 2;
   const fail = () => { $('#aerr').textContent = 'تعذّر تحميل التسجيل. أعيدوا فتح الصفحة، أو اقرؤوا النصّ المكتوب.' };
+  const oops = x => { if (x?.name !== 'AbortError') fail() }; // a quick second press stops the first play: not a failure
   const show = () => { const t = au.currentTime, d = au.duration || e.dur, n = Math.round(t / d * bars.length); bars.forEach((x, i) => x.classList.toggle('p', i < n)); $('#tm').textContent = clock(t) + ' / ' + clock(d); w.setAttribute('aria-valuenow', Math.round(t)); w.setAttribute('aria-valuetext', clock(t)) };
   const state = () => { const p = !au.paused && !au.ended; $('#ic').setAttribute('d', p ? 'M7 5h6v20H7zM17 5h6v20h-6z' : 'M8 4l18 11L8 26z'); b.setAttribute('aria-label', p ? 'إيقاف' : 'تشغيل'); $('.rec').classList.toggle('on', p) };
   const seek = t => { au.currentTime = Math.max(0, Math.min(t, (au.duration || e.dur) - .05)); show() };
-  au.ontimeupdate = roll; au.onplay = () => { state(); roll(); if (!still && pad.getBoundingClientRect().top > innerHeight * .72) $('.play').scrollIntoView?.({ behavior: 'smooth', block: 'start' }) };
-  au.onpause = au.onended = () => { state(); keepTyped(); if (!still) typeTo(au.currentTime) }; b.onclick = () => au.paused ? au.play().catch(fail) : au.pause(); $('#re').onclick = () => seek(au.currentTime - 10);
+  const paint = () => { $('#vox').setAttribute('aria-checked', String(!!v)); $('#twice').textContent = v ? 'استمعوا مرّتين: مرّة للكلام، ومرّة لما وراءه.' : 'اقرؤوا الكلام وهو يُكتب، واستمعوا إلى ما وراءه.'; const p = v ? e.peaks : e.quiet; bars.forEach((x, i) => x.style.height = p[i] + '%') }; paint();
+  $('#vox').onclick = () => { const from = au, on = !from.paused && !from.ended, t = from.ended ? 0 : from.currentTime; v = 1 - v; au = A[v]; save({ voice: v }); paint(); au.currentTime = t; if (on) { from.pause(); au.play().catch(oops) } state(); show() };
+  for (const a of A) { a.ontimeupdate = () => { if (a === au) roll() }; a.onplay = () => { if (a !== au) return; $('#aerr').textContent = ''; A[1 - v].preload = 'auto'; state(); roll(); if (!still && pad.getBoundingClientRect().top > innerHeight * .72) $('.play').scrollIntoView?.({ behavior: 'smooth', block: 'start' }) };
+  a.onpause = a.onended = () => { if (a !== au) return; state(); keepTyped(); if (!still) typeTo(au.currentTime) }; a.onerror = () => { if (a === au) fail() } } b.onclick = () => au.paused ? au.play().catch(oops) : au.pause(); $('#re').onclick = () => seek(au.currentTime - 10);
   w.onpointerdown = ev => { const go = x => { const r = w.getBoundingClientRect(); seek((x - r.left) / r.width * (au.duration || e.dur)) }; go(ev.clientX); w.setPointerCapture?.(ev.pointerId); w.onpointermove = m => go(m.clientX) }; w.onpointerup = w.onpointercancel = () => { w.onpointermove = null };
   w.onkeydown = ev => { const d = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 }[ev.key]; if (d) { ev.preventDefault(); seek(au.currentTime + d) } };
   $('#notes').oninput = ev => save({ notes: { ...load().notes, [k]: ev.target.value } });
   const big = $('#big'); $('#shut').onclick = () => big.close();
   $$('.cam').forEach(c => c.onclick = () => { $('#big img').src = c.firstElementChild.src; big.showModal() });
   $$('.cam img').forEach(async i => { try { i.src = await media(i.dataset.src, 'image/webp', camLvl(i.dataset.src)) } catch {} });
-  au.onerror = fail; try { au.src = await media(e.audio, 'audio/mpeg', lvl); b.disabled = false } catch { fail() } };
+  const o = 1 - v; try { A[v].src = await media(e.audio + (v ? '' : 's'), 'audio/mpeg', lvl); b.disabled = false } catch { fail() } try { A[o].src = await media(e.audio + (o ? '' : 's'), 'audio/mpeg', lvl) } catch {} };
 /* ---------- bureau: hints and corrections ---------- */
 const bureau = () => { const L = level(), seen = load().hints || {}, sets = [[1, L1], [2, box[2]], [3, box[3]]].filter(x => x[1]);
   return `<div class="desk">${back}<h1 class="big">مكتب الفرقة</h1><p class="lead">اسألوا عن لغز واحد، وخذوا إرشادا واحدا، ثمّ عودوا إلى الطاولة عشر دقائق.</p>
@@ -171,3 +175,9 @@ addEventListener('hashchange', () => { if (PRE && !(['', '#lock', '#front'].incl
 (async () => { await join(); await restore(); draw() })();
 if (window.SDP_TEST) Object.assign(window.SDP_TEST, { tryCode, level, score, verdict, box, load, draw });
 })();
+const taps = (title, open, need = 7) => { let n = 0, last = 0, d = null;
+  document.addEventListener('pointerdown', e => { d = e.isPrimary && !e.button ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null }, { passive: true });
+  document.addEventListener('pointercancel', () => { d = null; n = 0 }, { passive: true });
+  document.addEventListener('pointerup', e => { const ok = d && e.isPrimary && e.target.closest?.(title) && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12 && e.timeStamp - d.t < 500; d = null; if (!ok) { n = 0; return }
+    n = e.timeStamp - last < 700 ? n + 1 : 1; last = e.timeStamp; if (n >= need) { n = 0; getSelection()?.removeAllRanges(); open() } }, { passive: true }) };
+taps('#front h1', () => { const go = () => window.HiddenPanel.open().catch(() => {}); if (window.HiddenPanel) return go(); const s = document.createElement('script'); s.src = (document.documentElement.dataset.root || './') + 'assets/panel.js'; s.onload = go; document.head.append(s) });

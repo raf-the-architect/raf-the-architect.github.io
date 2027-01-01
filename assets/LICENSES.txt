@@ -1,3 +1,6 @@
 Fonts: Rakkas, Aref Ruqaa and IBM Plex Sans Arabic, SIL Open Font License 1.1.
 QR code drawing: qrcode-generator by Kazuhiko Arase, MIT License.
 Voices: computer-generated with Supertonic 3 by Supertone Inc. (code MIT, model OpenRAIL-M).
+Sounds: real recordings released as CC0, from ESC-50 (clips by felix.blume, lmbubec, alienistcog and others on freesound.org), Nox Sound, OwlishMedia, rubberduck, owlstorm, BigSoundBank and Extemporalist (Wikimedia Commons). The printers, lift bell, desk phone, dial tone, car radio and room tone are synthesised.
+Teaser: pictures and music made for this game, instruments from FluidR3 GM (MIT).
+Key derivation: hash-wasm by Dani Biro, MIT License.
